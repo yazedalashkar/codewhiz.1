@@ -1,11 +1,12 @@
 import { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { motion, AnimatePresence, useScroll, useSpring, useTransform } from "framer-motion";
-import { Search, Instagram, Facebook, FolderOpen, AlertTriangle, X, ArrowDown, Sparkles, Eye, Download } from "lucide-react";
+import { Search, Instagram, Facebook, FolderOpen, AlertTriangle, X, ArrowDown, ArrowUpRight, Sparkles, Eye, Download } from "lucide-react";
 import { collection, onSnapshot, orderBy, query, doc, getDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured, bumpDownloads } from "./lib/firebase";
 import { subscribeMonthlyVisitors } from "./lib/analytics";
 import { diagnoseError, withTimeout } from "./lib/diagnostics";
+import bookCover from "./assets/mizan-al-rooh-cover.webp";
 import Scene3D from "./components/Scene3D";
 import Navbar from "./components/Navbar";
 import ProjectCard, { ProjectCardSkeleton } from "./components/ProjectCard";
@@ -210,6 +211,32 @@ function MainVault() {
             {t.sub}
           </motion.p>
 
+          <a
+            href="https://noor-book.com/4twqzmy"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={ar ? "اكتشف كتاب ميزان الروح على مكتبة نور" : "Discover Mizan Al-Rooh on Noor Book"}
+            className="relative z-10 mt-5 inline-flex max-w-full items-center gap-3 rounded-2xl border border-sun/25 bg-plum/95 p-2.5 text-start shadow-lg shadow-ink/30 transition-colors hover:border-sun/60 hover:bg-plum"
+          >
+            <img
+              src={bookCover}
+              alt={ar ? "غلاف كتاب ميزان الروح" : "Mizan Al-Rooh book cover"}
+              className="h-16 w-11 shrink-0 rounded-lg object-cover ring-1 ring-white/15"
+            />
+            <span className="min-w-0">
+              <span className="block text-[10px] font-semibold tracking-wider text-sun">
+                {ar ? "من كتاباتي" : "MY BOOK"}
+              </span>
+              <span className="mt-0.5 block font-display text-base leading-tight text-bone">
+                {ar ? "ميزان الروح" : "Mizan Al-Rooh"}
+              </span>
+              <span className="mt-1 block text-xs text-bone/65">
+                {ar ? "اقرأه على مكتبة نور" : "Read it on Noor Book"}
+              </span>
+            </span>
+            <ArrowUpRight className="ms-2 h-4 w-4 shrink-0 text-sun" />
+          </a>
+
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -402,6 +429,11 @@ function MainVault() {
                     : "Creator and content manager page, not the content and code page"}
                 </span>
               </span>
+            </a>
+            <a href="https://yazedalashkar-silver-guacamole.vercel.app/" target="_blank" rel="noopener noreferrer"
+              className="h-14 rounded-2xl border-2 border-haze bg-ink/70 text-bone font-semibold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform">
+              <ArrowUpRight className="w-5 h-5 text-sun" />
+              {ar ? "معرض أعمالي" : "My portfolio"}
             </a>
           </div>
         </div>

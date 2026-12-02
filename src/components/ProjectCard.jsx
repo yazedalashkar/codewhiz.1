@@ -1,45 +1,29 @@
-import { useRef, useState } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Download, Instagram, FileArchive } from "lucide-react";
 import { ACCENTS, formatSize } from "../lib/format";
 
 export default function ProjectCard({ project, lang, onSelect, onDownload, index }) {
-  const ref = useRef(null);
   const [loaded, setLoaded] = useState(false);
   const reduceMotion = useReducedMotion();
   const accent = ACCENTS[index % ACCENTS.length];
-
-  // Pointer tilt (mouse only); reveal on entry avoids tracking every card during scroll.
-  const tx = useMotionValue(0);
-  const ty = useMotionValue(0);
-  const sx = useSpring(tx, { stiffness: 160, damping: 16 });
-  const sy = useSpring(ty, { stiffness: 160, damping: 16 });
-  const onMove = (e) => {
-    if (reduceMotion || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    tx.set(-((e.clientY - r.top) / r.height - 0.5) * 9);
-    ty.set(((e.clientX - r.left) / r.width - 0.5) * 11);
-  };
-  const onLeave = () => { tx.set(0); ty.set(0); };
 
   const desc = lang === "ar" ? project.description_ar || project.description_en : project.description_en || project.description_ar;
   const size = formatSize(project.zipSize);
 
   return (
-    <div ref={ref} className="project-card" style={{ perspective: 900 }}>
+    <div className="project-card">
       <motion.article
-        initial={reduceMotion ? false : { opacity: 0, y: 28, rotateX: 6 }}
-        whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, rotateX: 0 }}
+        initial={reduceMotion ? false : { opacity: 0 }}
+        whileInView={reduceMotion ? undefined : { opacity: 1 }}
         viewport={{ once: true, amount: 0.14 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="preserve-3d"
       >
         <motion.div
-          onPointerMove={onMove}
-          onPointerLeave={onLeave}
-          style={{ rotateX: sx, rotateY: sy, boxShadow: `7px 7px 0 ${accent}` }}
-          whileHover={{ x: -2, y: -2 }}
-          className="group relative rounded-[26px] bg-plum border-2 border-haze overflow-hidden flex flex-col transition-shadow"
+          style={{ boxShadow: `7px 7px 0 ${accent}` }}
+          whileHover={{ boxShadow: `10px 10px 0 ${accent}` }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+          className="group relative rounded-[26px] bg-plum border-2 border-haze hover:border-sun/50 overflow-hidden flex flex-col transition-colors"
         >
           <button
             onClick={() => onSelect(project)}
@@ -53,10 +37,10 @@ export default function ProjectCard({ project, lang, onSelect, onDownload, index
               loading="lazy"
               decoding="async"
               onLoad={() => setLoaded(true)}
-              className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-[1.06] motion-reduce:transition-none ${loaded ? "opacity-100" : "opacity-0"}`}
+              className={`pointer-events-none absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-[1.06] motion-reduce:transition-none ${loaded ? "opacity-100" : "opacity-0"}`}
             />
             {project.featured && (
-              <span className="absolute top-3 start-3 h-7 px-3 rounded-full bg-sun text-ink text-xs font-semibold flex items-center">
+              <span className="pointer-events-none absolute top-3 start-3 h-7 px-3 rounded-full bg-sun text-ink text-xs font-semibold flex items-center">
                 {lang === "ar" ? "مختار" : "Selected"}
               </span>
             )}
@@ -64,10 +48,10 @@ export default function ProjectCard({ project, lang, onSelect, onDownload, index
 
           <div className="p-5 flex-1 flex flex-col gap-3">
             <div>
-              <button onClick={() => onSelect(project)} className="text-start">
-                <h3 className="font-display text-2xl leading-tight line-clamp-1">{project.title}</h3>
+              <button onClick={() => onSelect(project)} className="w-full text-start">
+                <span className="block font-display text-2xl leading-tight line-clamp-1">{project.title}</span>
+                <span className="mt-1.5 block text-sm text-bone/65 leading-7 line-clamp-2 min-h-[3.5rem]">{desc}</span>
               </button>
-              <p className="mt-1.5 text-sm text-bone/65 leading-7 line-clamp-2 min-h-[3.5rem]">{desc}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
