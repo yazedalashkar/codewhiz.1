@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { motion, AnimatePresence, useScroll, useSpring, useTransform } from "framer-motion";
-import { Search, Instagram, Facebook, FolderOpen, AlertTriangle, X, ArrowDown, Sparkles } from "lucide-react";
+import { Search, Instagram, Facebook, FolderOpen, AlertTriangle, X, ArrowDown, Sparkles, Eye, Download } from "lucide-react";
 import { collection, onSnapshot, orderBy, query, doc, getDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured, bumpDownloads } from "./lib/firebase";
+import { subscribeMonthlyVisitors } from "./lib/analytics";
 import { diagnoseError, withTimeout } from "./lib/diagnostics";
 import Scene3D from "./components/Scene3D";
 import Navbar from "./components/Navbar";
@@ -48,6 +49,7 @@ function MainVault() {
   const [authLoading, setAuthLoading] = useState(true);
   const [sysError, setSysError] = useState(null);
   const [bannerOpen, setBannerOpen] = useState(true);
+  const [visitorStats, setVisitorStats] = useState(null);
   const searchRef = useRef(null);
   const ar = lang === "ar";
 
@@ -57,6 +59,8 @@ function MainVault() {
     document.documentElement.dir = ar ? "rtl" : "ltr";
     document.documentElement.lang = lang;
   }, [lang, ar]);
+
+  useEffect(() => subscribeMonthlyVisitors(setVisitorStats), []);
 
   // one subscription for the whole session (the old version re-subscribed on every language switch)
   useEffect(() => {
@@ -219,7 +223,7 @@ function MainVault() {
               {ar ? "تصفّح المشاريع" : "Browse projects"}
             </button>
             <a
-              href="https://instagram.com/lia.yazed"
+              href="https://www.instagram.com/codewhiz.1"
               target="_blank"
               rel="noreferrer"
               className="h-14 px-6 rounded-full border-2 border-haze text-bone flex items-center gap-2 font-medium active:scale-95 transition-transform"
@@ -229,11 +233,32 @@ function MainVault() {
             </a>
           </motion.div>
 
+          <div className="mt-8 grid max-w-md grid-cols-2 gap-3">
+            <div className="min-w-0 rounded-2xl border-2 border-haze bg-plum/75 p-3 md:p-4">
+              <p className="flex items-center gap-2 text-xs text-bone/60">
+                <Eye className="h-4 w-4 shrink-0 text-flare" />
+                <span>{ar ? "زوار هذا الشهر" : "Visitors this month"}</span>
+              </p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums">
+                {visitorStats ? visitorStats.count.toLocaleString(ar ? "ar-EG" : "en-US") : "…"}
+              </p>
+              {visitorStats?.source === "local" && (
+                <p className="mt-1 text-[10px] text-bone/40">{ar ? "على هذا الجهاز فقط" : "This device only"}</p>
+              )}
+            </div>
+            <div className="min-w-0 rounded-2xl border-2 border-haze bg-plum/75 p-3 md:p-4">
+              <p className="flex items-center gap-2 text-xs text-bone/60">
+                <Download className="h-4 w-4 shrink-0 text-sun" />
+                <span>{ar ? "إجمالي التنزيلات" : "Total downloads"}</span>
+              </p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums">
+                {loading ? "…" : totalDownloads.toLocaleString(ar ? "ar-EG" : "en-US")}
+              </p>
+            </div>
+          </div>
           {!loading && projects.length > 0 && (
-            <p className="mt-8 text-sm text-bone/50 tabular-nums">
-              {ar
-                ? `${projects.length} مشروع${totalDownloads ? ` وأكثر من ${totalDownloads} تحميل` : ""}`
-                : `${projects.length} projects${totalDownloads ? `, ${totalDownloads} downloads` : ""}`}
+            <p className="mt-3 text-xs text-bone/45 tabular-nums">
+              {ar ? `${projects.length} مشروع منشور` : `${projects.length} published projects`}
             </p>
           )}
         </motion.div>
@@ -362,13 +387,21 @@ function MainVault() {
             </p>
           </div>
           <div className="flex flex-col gap-3">
-            <a href="https://instagram.com/lia.yazed" target="_blank" rel="noreferrer"
+            <a href="https://www.instagram.com/codewhiz.1" target="_blank" rel="noreferrer"
               className="h-14 rounded-2xl bg-flare text-ink font-semibold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform">
-              <Instagram className="w-5 h-5" /> Instagram
+              <Instagram className="w-5 h-5" /> Instagram · codewhiz.1
             </a>
-            <a href="https://facebook.com/lia.yazed" target="_blank" rel="noreferrer"
-              className="h-14 rounded-2xl bg-ink text-bone font-semibold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform">
-              <Facebook className="w-5 h-5" /> Facebook
+            <a href="https://www.facebook.com/lia.yazed" target="_blank" rel="noreferrer"
+              className="min-h-14 rounded-2xl bg-ink text-bone font-semibold flex items-center justify-center gap-2 px-3 py-2 active:scale-[0.97] transition-transform">
+              <Facebook className="w-5 h-5 shrink-0" />
+              <span className="text-center leading-tight">
+                <span className="block">Facebook</span>
+                <span className="block text-xs font-normal text-bone/65">
+                  {ar
+                    ? "صفحة منشئ الموقع ومدير المحتوى، وليست صفحة المحتوى والأكواد"
+                    : "Creator and content manager page, not the content and code page"}
+                </span>
+              </span>
             </a>
           </div>
         </div>

@@ -12,7 +12,7 @@ npm run dev
 ## ⚠️ قواعد Firestore (مهم: تغيّرت)
 النسخة القديمة كانت تسمح لأي مستخدم بمنح نفسه صلاحية admin، ورمز الأمان كان ظاهراً داخل ملفات الموقع. الآن المشرف يُحدَّد بوجود وثيقة في مجموعة `admins` لا يستطيع أحد الكتابة فيها من المتصفح.
 
-الصق هذه القواعد في Firestore → Rules ثم Publish:
+افتح Firebase Console للمشروع الصحيح، ثم Firestore Database → Rules. إذا كانت القواعد الحالية هي النسخة السابقة من هذا الملف، استبدل محتوى المحرر كله بالقواعد المحدّثة أدناه ثم اضغط Publish. إذا كانت لديك قواعد مخصصة أخرى، احتفظ بها وادمج معها كتلة `match /analytics/{id}` فقط داخل `match /databases/{database}/documents`؛ لا تضف كتلة `service cloud.firestore` أو `rules_version` ثانية ولا تحذف قواعد مجموعاتك الأخرى.
 ```javascript
 rules_version = '2';
 service cloud.firestore {
@@ -30,6 +30,20 @@ service cloud.firestore {
         && request.resource.data.downloads == resource.data.downloads + 1;
     }
 
+    match /analytics/{id} {
+      allow read: if true;
+      allow create: if id.matches('^visitors_[0-9]{4}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['month', 'count', 'updatedAt'])
+        && request.resource.data.month.matches('^[0-9]{4}-[0-9]{2}$')
+        && request.resource.data.count == 1
+        && request.resource.data.updatedAt == request.time;
+      allow update: if id.matches('^visitors_[0-9]{4}-[0-9]{2}$')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['month', 'count', 'updatedAt'])
+        && request.resource.data.month == resource.data.month
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -45,6 +59,8 @@ service cloud.firestore {
   }
 }
 ```
+
+لا تحتاج هذه العدادات إلى مفاتيح أو قيم Firebase جديدة، ولا إلى إنشاء مجموعة `analytics` يدوياً؛ Firestore ينشئ المستند عند أول زيارة بعد نشر القواعد. كتلة `analytics` تسمح بقراءة العداد العام، وتقيّد الكتابة بزيادة عداد الشهر بمقدار واحد.
 
 ### تفعيل حسابك كمشرف (مرة واحدة)
 1. افتح `/vault-admin` وسجّل الدخول، سيعرض لك الـ UID.

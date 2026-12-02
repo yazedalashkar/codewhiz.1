@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Lock, Upload, Wand2, Trash2, FileArchive, Image as ImageIcon, Instagram, ArrowRight, Star,
-  CheckCircle2, Loader2, AlertCircle, AlertTriangle, RefreshCw, LogOut, Copy, Check, Pencil, X, Eye,
+  Lock, Upload, Wand2, Trash2, FileArchive, Image as ImageIcon, Instagram, ArrowRight, Star, Eye, Download,
+  CheckCircle2, Loader2, AlertCircle, AlertTriangle, RefreshCw, LogOut, Copy, Check, Pencil, X,
 } from "lucide-react";
 import {
   collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc,
@@ -15,6 +15,7 @@ import { uploadToSupabase, isSupabaseConfigured } from "../lib/supabase";
 import { generateProjectCopy, localDraft } from "../lib/gemini";
 import { diagnoseError, withTimeout } from "../lib/diagnostics";
 import { formatSize } from "../lib/format";
+import { subscribeMonthlyVisitors } from "../lib/analytics";
 
 const EASE = [0.22, 1, 0.36, 1];
 const DRAFT_KEY = "cw-admin-draft";
@@ -103,6 +104,7 @@ export default function AdminVault() {
   const [notice, setNotice] = useState(null);
   const [projects, setProjects] = useState([]);
   const [loadingProjects, setLoadingProjects] = useState(true);
+  const [visitorStats, setVisitorStats] = useState(null);
   const [busyId, setBusyId] = useState("");
   const formTop = useRef(null);
 
@@ -138,6 +140,11 @@ export default function AdminVault() {
       (snap) => { setProjects(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoadingProjects(false); },
       (err) => { setNotice({ type: "error", ...diagnoseError(err, "ar") }); setLoadingProjects(false); }
     );
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    return subscribeMonthlyVisitors(setVisitorStats);
   }, [isAdmin]);
 
   /* ---- draft autosave (survives refresh / accidental close) ---- */
@@ -280,10 +287,14 @@ export default function AdminVault() {
   };
 
   const publishing = Boolean(step);
+  const totalDownloads = useMemo(
+    () => projects.reduce((total, project) => total + (Number(project.downloads) || 0), 0),
+    [projects]
+  );
   const publishLabel = { image: "1/3 رفع الصورة…", zip: "2/3 رفع ملف ZIP…", saving: "3/3 حفظ البيانات…" }[step] || (editing ? "حفظ التعديلات" : "نشر المشروع");
 
   /* ================= screens ================= */
-  const shell = "min-h-dvh bg-ink text-bone";
+  const shell = "min-h-dvh min-w-0 overflow-x-clip bg-ink text-bone";
 
   if (checking) {
     return (
@@ -383,9 +394,33 @@ export default function AdminVault() {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-5 p-4 md:p-6 pb-32 lg:pb-10">
+      <div className="mx-auto grid min-w-0 max-w-6xl gap-5 p-4 pb-32 md:p-6 lg:grid-cols-12 lg:pb-10">
+        <div className="grid min-w-0 grid-cols-2 gap-3 lg:col-span-12">
+          <div className="min-w-0 rounded-2xl border-2 border-haze bg-plum p-3 sm:p-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-flare">
+              <Eye className="h-4 w-4" />
+            </div>
+            <p className="mt-2 break-words text-xs text-bone/60">زوار هذا الشهر</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">
+              {visitorStats ? visitorStats.count.toLocaleString("ar-EG") : "…"}
+            </p>
+            {visitorStats?.source === "local" && (
+              <p className="mt-1 text-[10px] text-bone/40">على هذا الجهاز فقط</p>
+            )}
+          </div>
+          <div className="min-w-0 rounded-2xl border-2 border-haze bg-plum p-3 sm:p-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-sun">
+              <Download className="h-4 w-4" />
+            </div>
+            <p className="mt-2 break-words text-xs text-bone/60">إجمالي التنزيلات</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">
+              {loadingProjects ? "…" : totalDownloads.toLocaleString("ar-EG")}
+            </p>
+          </div>
+        </div>
+
         {/* FORM */}
-        <form ref={formTop} onSubmit={publish} className="lg:col-span-7 rounded-[28px] bg-plum border-2 border-haze p-5 md:p-6 space-y-5 h-fit scroll-mt-20">
+        <form ref={formTop} onSubmit={publish} className="min-w-0 w-full lg:col-span-7 rounded-[28px] bg-plum border-2 border-haze p-5 md:p-6 space-y-5 h-fit scroll-mt-20">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-2xl">{editing ? "تعديل مشروع" : "مشروع جديد"}</h2>
             {(editing || form.title || form.descAr) && (
@@ -500,7 +535,7 @@ export default function AdminVault() {
         </form>
 
         {/* LIST */}
-        <div className="lg:col-span-5 rounded-[28px] bg-plum border-2 border-haze p-5 h-fit lg:sticky lg:top-20">
+        <div className="min-w-0 w-full lg:col-span-5 rounded-[28px] bg-plum border-2 border-haze p-5 h-fit lg:sticky lg:top-20">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-2xl">المنشور</h2>
             <span className="text-sm text-bone/50 tabular-nums">{loadingProjects ? "…" : projects.length}</span>
