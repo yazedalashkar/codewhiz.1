@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { motion, AnimatePresence, useScroll, useSpring, useTransform } from "framer-motion";
 import { Search, Instagram, Facebook, FolderOpen, AlertTriangle, X, ArrowDown, Sparkles } from "lucide-react";
@@ -8,9 +8,10 @@ import { diagnoseError, withTimeout } from "./lib/diagnostics";
 import Scene3D from "./components/Scene3D";
 import Navbar from "./components/Navbar";
 import ProjectCard, { ProjectCardSkeleton } from "./components/ProjectCard";
-import ProjectModal from "./components/ProjectModal";
-import AuthModal from "./components/AuthModal";
-import AdminVault from "./pages/AdminVault";
+
+const ProjectModal = lazy(() => import("./components/ProjectModal"));
+const AuthModal = lazy(() => import("./components/AuthModal"));
+const AdminVault = lazy(() => import("./pages/AdminVault"));
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -373,8 +374,10 @@ function MainVault() {
         </div>
       </section>
 
-      <ProjectModal project={selected} lang={lang} onClose={closeProject} onDownload={(p) => bumpDownloads(p.id)} />
-      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} lang={lang} userProfile={userProfile} />
+      <Suspense fallback={null}>
+        {selected && <ProjectModal project={selected} lang={lang} onClose={closeProject} onDownload={(p) => bumpDownloads(p.id)} />}
+        {authOpen && <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} lang={lang} userProfile={userProfile} />}
+      </Suspense>
     </div>
   );
 }
@@ -382,10 +385,12 @@ function MainVault() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<MainVault />} />
-        <Route path="/vault-admin" element={<AdminVault />} />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<MainVault />} />
+          <Route path="/vault-admin" element={<AdminVault />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

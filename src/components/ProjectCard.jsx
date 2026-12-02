@@ -1,29 +1,21 @@
 import { useRef, useState } from "react";
-import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { Download, Instagram, FileArchive } from "lucide-react";
 import { ACCENTS, formatSize } from "../lib/format";
 
 export default function ProjectCard({ project, lang, onSelect, onDownload, index }) {
   const ref = useRef(null);
   const [loaded, setLoaded] = useState(false);
+  const reduceMotion = useReducedMotion();
   const accent = ACCENTS[index % ACCENTS.length];
 
-  // scroll-scrubbed entrance + inner image parallax
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const enter = useTransform(scrollYProgress, [0, 0.22], [0, 1]);
-  const enterSmooth = useSpring(enter, { stiffness: 90, damping: 20 });
-  const y = useTransform(enterSmooth, [0, 1], [70, 0]);
-  const opacity = useTransform(enterSmooth, [0, 1], [0, 1]);
-  const rotX = useTransform(enterSmooth, [0, 1], [14, 0]);
-  const imgY = useTransform(scrollYProgress, [0, 1], ["-9%", "9%"]);
-
-  // pointer tilt (mouse only)
+  // Pointer tilt (mouse only); reveal on entry avoids tracking every card during scroll.
   const tx = useMotionValue(0);
   const ty = useMotionValue(0);
   const sx = useSpring(tx, { stiffness: 160, damping: 16 });
   const sy = useSpring(ty, { stiffness: 160, damping: 16 });
   const onMove = (e) => {
-    if (e.pointerType !== "mouse") return;
+    if (reduceMotion || e.pointerType !== "mouse") return;
     const r = e.currentTarget.getBoundingClientRect();
     tx.set(-((e.clientY - r.top) / r.height - 0.5) * 9);
     ty.set(((e.clientX - r.left) / r.width - 0.5) * 11);
@@ -34,9 +26,12 @@ export default function ProjectCard({ project, lang, onSelect, onDownload, index
   const size = formatSize(project.zipSize);
 
   return (
-    <div ref={ref} style={{ perspective: 900 }}>
+    <div ref={ref} className="project-card" style={{ perspective: 900 }}>
       <motion.article
-        style={{ y, opacity, rotateX: rotX }}
+        initial={reduceMotion ? false : { opacity: 0, y: 28, rotateX: 6 }}
+        whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, rotateX: 0 }}
+        viewport={{ once: true, amount: 0.14 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="preserve-3d"
       >
         <motion.div
@@ -52,13 +47,13 @@ export default function ProjectCard({ project, lang, onSelect, onDownload, index
             aria-label={project.title}
           >
             {!loaded && <div className="absolute inset-0 bg-haze/60 animate-pulse" />}
-            <motion.img
+            <img
               src={project.imageUrl}
               alt={project.title}
               loading="lazy"
+              decoding="async"
               onLoad={() => setLoaded(true)}
-              style={{ y: imgY, scale: 1.2 }}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
+              className={`absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-[1.06] motion-reduce:transition-none ${loaded ? "opacity-100" : "opacity-0"}`}
             />
             {project.featured && (
               <span className="absolute top-3 start-3 h-7 px-3 rounded-full bg-sun text-ink text-xs font-semibold flex items-center">

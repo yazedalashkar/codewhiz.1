@@ -89,6 +89,10 @@
 .field::placeholder {
   color: #8d84c4;
 }
+.project-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 30rem;
+}
 .field:focus {
   border-color: #ff5c8a;
 }

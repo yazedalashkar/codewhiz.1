@@ -169,7 +169,7 @@ const SHAPES = [
     depth: 2, fade: [1, 1, 0.7, 0.35], scaleKeys: [1, 1.1, 0.9] },
 ];
 
-const COMPACT_IDS = ["crate", "cube2", "orb"];
+const COMPACT_IDS = ["crate", "orb"];
 
 export default function Scene3D({ flip = false }) {
   const reduce = useReducedMotion();
